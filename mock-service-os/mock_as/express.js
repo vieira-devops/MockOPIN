@@ -11,7 +11,6 @@ import got from 'got';
 import Provider from 'oidc-provider';
 import { randomUUID, randomBytes } from 'node:crypto';
 import Debug from 'debug';
-import { SSMClient, GetParameterCommand } from '@aws-sdk/client-ssm';
 import bodyParser from 'body-parser';
 
 import Account from './utils/account.js';
@@ -27,14 +26,7 @@ const {
   AWS_LOCAL = false,
   LOCAL_STACK_ENDPOINT,
   TRUSTFRAMEWORK_SSA_KEYSET,
-  SSM_PARAMETER_PREFIX = '/local/op_fapi_client_config',
 } = process.env;
-
-const ssmClient = new SSMClient({
-  ...(AWS_LOCAL && { endpoint: LOCAL_STACK_ENDPOINT }),
-  maxAttempts: 3,
-  region: AWS_SSM_REGION,
-});
 
 const brandConfig = {
   [BRAND_NAME.OPIN]: {
@@ -53,30 +45,6 @@ const brandConfig = {
     dynamicScopesSupported: ['consent:'],
   },
 };
-
-async function getSsmParameter(name) {
-  const command = new GetParameterCommand({
-    Name: name,
-    WithDecryption: true,
-  });
-
-  try {
-    const result = await ssmClient.send(command);
-    return result.Parameter.Value;
-  } catch (error) {
-    console.error('Error fetching parameter:', error);
-    throw error;
-  }
-}
-
-async function loadSsmParameters() {
-  let issuer = await getSsmParameter(`${SSM_PARAMETER_PREFIX}/issuer`);
-  issuer = issuer.startsWith('https://') ? issuer : `https://${issuer}`;
-  const clientCert = await getSsmParameter(`${SSM_PARAMETER_PREFIX}/transport_certificate`);
-  const clientCertKey = await getSsmParameter(`${SSM_PARAMETER_PREFIX}/transport_key`);
-
-  return { issuer, clientCert, clientCertKey };
-}
 
 async function loadSupportFunctions(provider, dynamicScopes) {
   log(`Configure support dynamic scopes function - ${dynamicScopes}`);
@@ -128,7 +96,11 @@ async function main() {
 
   log(`Load configuration for ${BRAND}`);
   const config = brandConfig[BRAND] || brandConfig.default;
-  const { issuer, clientCert, clientCertKey } = await loadSsmParameters();
+  const {
+    ISSUER: issuer,
+    TRANSPORT_CERTIFICATE: clientCert,
+    TRANSPORT_KEY: clientCertKey
+  } = process.env;
 
   let mtlsIssuer = new URL(issuer);
   mtlsIssuer.host = `matls-${mtlsIssuer.host}`;

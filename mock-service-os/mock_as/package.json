@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "echo 'Starting in Dev Mode...' && PORT=3000 LOCAL_STACK_ENDPOINT=http://localstack:4566 AWS_XRAY_CONTEXT_MISSING=IGNORE_ERROR AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_REGION=us-east-1 AWS_LOCAL=true DEBUG=raidiam:server:*,oidc-provider:* MONGODB_URI=mongodb://mongo:30001?replicaSet=my-replica-set TRUSTFRAMEWORK_SSA_KEYSET=http://localstack:4566/keystore/jwks.json node lambda.js",
+    "start:dev": "nodemon lambda.js",
     "format": "eslint --fix",
     "frontend": "echo 'Starting in Frontend Dev Mode...' && node frontend.js",
     "build:css": "postcss public/css/tailwind.css -o public/css/styles.css"
@@ -42,6 +43,7 @@
     "autoprefixer": "^10.4.20",
     "postcss": "^8.5.3",
     "postcss-cli": "^11.0.0",
-    "tailwindcss": "^4.0.9"
+    "tailwindcss": "^4.0.9",
+    "nodemon": "^2.0.15"
   }
 }
